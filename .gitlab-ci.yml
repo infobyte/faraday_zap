@@ -1,0 +1,44 @@
+# =============================================================================
+# zap_plugin — .gitlab-ci.yml
+# =============================================================================
+# New pipeline: No CI existed previously. Java/Kotlin ZAP extension.
+# Adds security scanning via faradaysec/faraday-devsecops templates.
+#
+# Required CI/CD Variables:
+#   FARADAY_URL, FARADAY_USER, FARADAY_PASSWORD
+#   SONAR_TOKEN
+# =============================================================================
+
+include:
+  - project: 'faradaysec/faraday-devsecops'
+    file: '/gitlab-ci/faraday-devsecops.yml'
+
+stages:
+  - security_scan
+
+workflow:
+  rules:
+    - if: $CI_MERGE_REQUEST_ID
+      when: never
+    - when: always
+
+# =============================================================================
+# Security Scan Jobs (Java/Kotlin)
+# =============================================================================
+
+# SAST: Java security analysis
+semgrep:
+  extends: .semgrep-scan
+  variables:
+    SEMGREP_CONFIG: "auto"
+
+# Secret Detection
+gitleaks:
+  extends: .gitleaks-scan
+
+# SonarCloud: Java code quality + security
+sonarcloud:
+  extends: .sonarcloud-scan
+  variables:
+    SONAR_ORGANIZATION: "faradaysec"
+    SONAR_PROJECT_KEY: "faradaysec_zap-plugin"
